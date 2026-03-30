@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ON — Kijkcijfer Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{--red:#D00000;--bg:#F5F5F3;--s1:#FFFFFF;--s2:#F0EEE9;--s3:#E8E6E1;--border:rgba(0,0,0,0.10);--border2:rgba(0,0,0,0.18);--text:#1A1A1A;--muted:#999;--muted2:#666;--green:#2E7D0E;--yellow:#B07800;}
+html{font-size:14px;}body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;min-height:100vh;}
+.topbar{background:var(--red);border-bottom:none;padding:0 28px;display:flex;align-items:center;gap:20px;height:64px;position:sticky;top:0;z-index:100;}
+.logo-circle{width:44px;height:44px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-circle span{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:19px;color:white;letter-spacing:-0.5px;}
+.topbar-divider{width:1px;height:28px;background:rgba(255,255,255,0.3);margin:0 4px;}
+.topbar-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;letter-spacing:0.04em;text-transform:uppercase;color:white;}
+.topbar-sub{font-size:11px;color:rgba(255,255,255,0.7);letter-spacing:0.08em;text-transform:uppercase;margin-left:2px;}
+.topbar-actions{margin-left:auto;display:flex;gap:8px;}
+.btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;border-radius:4px;padding:8px 16px;cursor:pointer;border:none;transition:opacity 0.15s,background 0.15s;}
+.btn:hover{opacity:0.85;}.btn-red{background:white;color:var(--red);}.btn-ghost{background:transparent;color:rgba(255,255,255,0.85);border:1px solid rgba(255,255,255,0.4);}.btn-ghost:hover{color:white;opacity:1;background:rgba(255,255,255,0.15);}.btn-white{background:var(--red);color:white;border:none;}
+.workspace{display:grid;grid-template-columns:320px 1fr;gap:0;min-height:calc(100vh - 64px);}
+.sidebar{background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
+.sidebar::-webkit-scrollbar{width:4px;}.sidebar::-webkit-scrollbar-thumb{background:var(--s3);border-radius:2px;}
+.sb-section{padding:20px;border-bottom:1px solid var(--border);}.sb-section:last-child{border-bottom:none;}
+.sb-label{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;}.sb-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.field{margin-bottom:10px;}.field label{display:block;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted2);margin-bottom:5px;}
+.field input,.field select{width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);font-size:13px;font-family:'Barlow',sans-serif;padding:8px 10px;border-radius:4px;transition:border-color 0.15s;appearance:none;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--red);background:white;}.field input::placeholder{color:var(--muted);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ep-list{display:flex;flex-direction:column;gap:4px;}
+.ep-item{background:var(--s2);border:1px solid var(--border);border-radius:5px;padding:9px 10px;display:grid;grid-template-columns:42px 1fr auto auto;align-items:center;gap:8px;}
+.ep-item:hover{border-color:var(--border2);}
+.ep-num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:16px;color:var(--red);line-height:1;}
+.ep-info{min-width:0;}.ep-datum{font-size:11px;color:var(--muted2);}.ep-kijk{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;}
+.badge{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;padding:2px 6px;border-radius:2px;white-space:nowrap;}
+.badge-up{background:rgba(46,125,14,0.12);color:var(--green);}.badge-down{background:rgba(208,0,0,0.1);color:#B00000;}.badge-neu{background:rgba(0,0,0,0.06);color:var(--muted2);}
+.ep-del{background:transparent;border:1px solid transparent;color:var(--muted);border-radius:3px;width:24px;height:24px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all 0.12s;}
+.ep-del:hover{border-color:var(--red);color:var(--red);}
+.main{overflow-y:auto;padding:24px 28px 60px;display:flex;flex-direction:column;gap:20px;background:var(--bg);}
+.main::-webkit-scrollbar{width:4px;}.main::-webkit-scrollbar-thumb{background:var(--s3);border-radius:2px;}
+.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:6px;padding:14px 16px 12px;position:relative;overflow:hidden;}
+.stat-card.accent{border-left:3px solid var(--red);}.stat-card.accent::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(208,0,0,0.04) 0%,transparent 60%);pointer-events:none;}
+.sc-label{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.sc-val{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:28px;line-height:1;color:var(--text);}
+.sc-sub{font-size:11px;color:var(--muted2);margin-top:5px;}
+.chart-panel{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:20px 20px 16px;}
+.cp-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px;}
+.cp-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:16px;letter-spacing:0.04em;text-transform:uppercase;color:var(--text);}
+.cp-sub{font-size:11px;color:var(--muted2);margin-top:3px;}
+.tab-row{display:flex;gap:4px;flex-shrink:0;}
+.tab{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:0.07em;text-transform:uppercase;padding:5px 12px;border:1px solid var(--border);background:transparent;color:var(--muted2);border-radius:3px;cursor:pointer;transition:all 0.12s;}
+.tab:hover{color:var(--text);border-color:var(--border2);}.tab.active{background:var(--red);color:white;border-color:var(--red);}
+.chart-wrap{position:relative;width:100%;height:320px;}
+.legend{display:flex;gap:20px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.leg-item{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted2);}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+.preview-panel{background:var(--s1);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.pp-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.pp-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text);}
+.pp-sub{font-size:11px;color:var(--muted2);margin-top:2px;}
+.canvas-wrap{width:100%;aspect-ratio:16/9;background:#0C0C0C;padding:0;}
+#previewCanvas{width:100%;height:100%;display:block;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;color:var(--muted);text-align:center;gap:6px;}
+.empty-state strong{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;text-transform:uppercase;color:var(--muted2);}
+.range-btns{display:flex;gap:4px;align-items:center;}
+.range-btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:0.07em;text-transform:uppercase;padding:5px 11px;border:1px solid var(--border);background:transparent;color:var(--muted2);border-radius:3px;cursor:pointer;transition:all 0.12s;}
+.range-btn:hover{color:var(--text);border-color:var(--border2);}
+.range-btn.active{background:var(--red);color:white;border-color:var(--red);}
+.range-label{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-right:6px;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--green);color:#111;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.07em;text-transform:uppercase;padding:10px 22px;border-radius:4px;transition:transform 0.3s cubic-bezier(.34,1.56,.64,1);z-index:999;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.nav-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);background:var(--s1);}
+.nav-tab{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;padding:14px 24px;border:none;background:transparent;color:var(--muted2);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.15s;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--red);border-bottom-color:var(--red);}
+.page{display:none;}.page.active{display:flex;flex-direction:column;gap:20px;padding:24px 28px 60px;}
+
+.bday-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start;}
+.bday-panel{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:20px;}
+.upload-zone{border:2px dashed var(--border2);border-radius:8px;padding:32px 20px;text-align:center;cursor:pointer;transition:border-color 0.15s;background:var(--s2);margin-bottom:12px;}
+.upload-zone:hover{border-color:var(--red);}
+.upload-zone input{display:none;}
+.upload-zone .uz-icon{font-size:32px;margin-bottom:8px;opacity:0.4;}
+.upload-zone .uz-text{font-size:12px;color:var(--muted2);line-height:1.5;}
+.upload-zone .uz-text strong{display:block;font-size:13px;color:var(--text);margin-bottom:4px;}
+.photo-preview{width:100%;aspect-ratio:1;border-radius:6px;object-fit:cover;display:none;margin-bottom:12px;border:1px solid var(--border);}
+@media(max-width:800px){.workspace{grid-template-columns:1fr;}.stats-grid{grid-template-columns:repeat(2,1fr);}.bday-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo-circle"><span>ON</span></div>
+  <div class="topbar-divider"></div>
+  <div><div class="topbar-title">Tools voor scherm</div><div class="topbar-sub">Ongehoord Nieuws</div></div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" id="topClearBtn" onclick="clearAll()">Wissen</button>
+    <button class="btn btn-red" id="topExportBtn" onclick="exportPNG()">↓ Exporteer PNG (16:9)</button>
+  </div>
+</header>
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab('kijkcijfers')">📊 Kijkcijfers</button>
+  <button class="nav-tab" onclick="switchTab('verjaardag')">🎂 Verjaardag</button>
+</div>
+<div class="workspace">
+  <aside class="sidebar" id="kijkSidebar">
+    <div class="sb-section">
+      <div class="sb-label">Uitzending invoeren</div>
+      <div class="field-row">
+        <div class="field"><label>Aflevering</label><input type="text" id="inAfl" placeholder="295"></div>
+        <div class="field"><label>Datum</label><input type="text" id="inDatum" placeholder="25 mrt"></div>
+      </div>
+      <div class="field"><label>Gemiddeld kijkers (exact aantal)</label><input type="number" id="inKijkers" placeholder="92000" step="1" min="0"></div>
+      <div class="field"><label>Marktaandeel % <span style="color:var(--muted);font-weight:400">(optioneel)</span></label><input type="number" id="inMarkt" placeholder="3.8" step="0.1" min="0"></div>
+      <button class="btn btn-red" style="width:100%;margin-top:4px;" onclick="addEpisode()">+ Toevoegen</button>
+    </div>
+    <div class="sb-section">
+      <div class="sb-label">Instellingen</div>
+      <div class="field"><label>Seizoen / grafiek titel</label><input type="text" id="optTitle" value="Seizoen 9 — Ongehoord Nieuws" oninput="render()"></div>
+      <div class="field"><label>Weergave kijkcijfers</label>
+        <select id="optUnit" onchange="render()">
+          <option value="full">Exact  —  bijv. 92.155</option>
+          <option value="k">×1.000  —  bijv. 92K</option>
+        </select>
+      </div>
+    </div>
+    <div class="sb-section" style="flex:1;">
+      <div class="sb-label">Alle uitzendingen</div>
+      <div class="ep-list" id="epList">
+        <div class="empty-state" id="epEmpty"><strong>Nog geen uitzendingen</strong><span>Vul het formulier in.</span></div>
+      </div>
+    </div>
+  </aside>
+  <main class="main" id="kijkMain" style="display:flex;">
+    <div class="stats-grid">
+      <div class="stat-card accent"><div class="sc-label">Laatste uitzending</div><div class="sc-val" id="sLast">—</div><div class="sc-sub" id="sLastSub">—</div></div>
+      <div class="stat-card"><div class="sc-label">Seizoensgemiddelde</div><div class="sc-val" id="sAvg">—</div><div class="sc-sub" id="sAvgSub">0 uitzendingen</div></div>
+      <div class="stat-card"><div class="sc-label">Hoogste kijkcijfer</div><div class="sc-val" id="sHigh">—</div><div class="sc-sub" id="sHighSub">—</div></div>
+      <div class="stat-card"><div class="sc-label">t.o.v. vorige week</div><div class="sc-val" id="sDiff" style="font-size:22px;">—</div><div class="sc-sub" id="sDiffSub">—</div></div>
+    </div>
+    <div class="chart-panel">
+      <div class="cp-header">
+        <div><div class="cp-title">Kijkcijfers per uitzending</div><div class="cp-sub" id="cpSub">—</div></div>
+        <div class="tab-row">
+          <button class="tab active" id="tabW" onclick="setView('week')">Per week</button>
+          <button class="tab" id="tabM" onclick="setView('maand')">Per maand</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="liveChart"></canvas></div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--red);"></div>Piek aflevering</div>
+        <div class="leg-item"><div class="leg-dot" style="background:rgba(0,0,0,0.15);"></div>Overige afleveringen</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#8a6400;border-radius:1px;width:14px;height:3px;margin:3px 0;"></div>Seizoensgemiddelde</div>
+      </div>
+    </div>
+    <div class="preview-panel">
+      <div class="pp-header">
+        <div><div class="pp-title">Export Preview</div><div class="pp-sub">1920 × 1080 px — 16:9</div></div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="display:flex;align-items:center;gap:0;">
+            <span class="range-label">Uitzendingen</span>
+            <div class="range-btns" id="rangeBtns">
+              <button class="range-btn" onclick="setRange(4)">4</button>
+              <button class="range-btn" onclick="setRange(6)">6</button>
+              <button class="range-btn" onclick="setRange(8)">8</button>
+              <button class="range-btn" onclick="setRange(10)">10</button>
+              <button class="range-btn active" onclick="setRange(0)">Alles</button>
+            </div>
+          </div>
+          <button class="btn btn-white" onclick="exportPNG()">↓ Download PNG</button>
+        </div>
+      </div>
+      <div class="canvas-wrap"><canvas id="previewCanvas"></canvas></div>
+    </div>
+  </main>
+
+  <!-- VERJAARDAG SIDEBAR -->
+  <aside class="sidebar" id="bdaySidebar" style="display:none;">
+    <div class="sb-section">
+      <div class="sb-label">Foto medewerker</div>
+      <img id="bdayPhotoPreview" class="photo-preview" alt="Foto preview">
+      <div class="upload-zone" onclick="document.getElementById('bdayPhotoInput').click()">
+        <input type="file" id="bdayPhotoInput" accept="image/*" onchange="handlePhotoUpload(event)">
+        <div class="uz-icon">📷</div>
+        <div class="uz-text"><strong>Klik om foto te uploaden</strong>JPG, PNG of WEBP</div>
+      </div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-label">Gegevens</div>
+      <div class="field"><label>Naam medewerker</label><input type="text" id="bdayName" placeholder="Jan de Vries" oninput="renderBday()"></div>
+      <div class="field"><label>Functie / rol</label><input type="text" id="bdayRole" placeholder="Eindredacteur" oninput="renderBday()"></div>
+      <div class="field"><label>Leeftijd <span style="color:var(--muted);font-weight:400">(optioneel)</span></label><input type="number" id="bdayAge" placeholder="40" oninput="renderBday()"></div>
+      <div class="field"><label>Persoonlijk bericht</label>
+        <textarea id="bdayMsg" rows="4" style="width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);font-size:13px;font-family:'Barlow',sans-serif;padding:8px 10px;border-radius:4px;resize:vertical;" placeholder="Wij wensen Jan een hele fijne verjaardag!" oninput="renderBday()"></textarea>
+      </div>
+      <button class="btn btn-white" style="width:100%;margin-top:4px;" onclick="exportBdayPNG()">↓ Exporteer PNG (16:9)</button>
+    </div>
+  </aside>
+
+  <!-- VERJAARDAG MAIN -->
+  <main class="main" id="bdayMain" style="display:none;">
+    <div class="preview-panel">
+      <div class="pp-header">
+        <div><div class="pp-title">Verjaardag Preview</div><div class="pp-sub">1920 × 1080 px — 16:9</div></div>
+        <button class="btn btn-white" onclick="exportBdayPNG()">↓ Download PNG</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="bdayCanvas"></canvas></div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast">Geëxporteerd!</div>
+<script>
+let episodes=[
+  {afl:'284',datum:'',kijkers:60000,markt:null},
+  {afl:'285',datum:'',kijkers:53000,markt:null},
+  {afl:'286',datum:'',kijkers:87000,markt:null},
+  {afl:'287',datum:'',kijkers:109000,markt:null},
+  {afl:'288',datum:'',kijkers:97000,markt:null},
+  {afl:'289',datum:'',kijkers:131000,markt:null},
+  {afl:'290',datum:'',kijkers:96000,markt:null},
+  {afl:'291',datum:'',kijkers:85000,markt:null},
+  {afl:'292',datum:'',kijkers:115000,markt:null},
+  {afl:'293',datum:'',kijkers:83000,markt:null},
+  {afl:'294',datum:'',kijkers:104000,markt:null},
+];
+let currentView='week',chart=null,exportRange=0;
+function setRange(n){
+  exportRange=n;
+  document.querySelectorAll('.range-btn').forEach(b=>b.classList.remove('active'));
+  // find the matching button by its text content
+  document.querySelectorAll('.range-btn').forEach(b=>{
+    const val=parseInt(b.textContent)||0;
+    if((n===0&&b.textContent.trim()==='Alles')||(n>0&&val===n))b.classList.add('active');
+  });
+  renderCanvas();
+}
+function fmtV(v){const u=document.getElementById('optUnit').value;if(u==='k')return Math.round(v/1000)+'K';return Math.round(v).toLocaleString('nl-NL');}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
+function addEpisode(){
+  const afl=document.getElementById('inAfl').value.trim();
+  const datum=document.getElementById('inDatum').value.trim();
+  const kijkers=parseFloat(document.getElementById('inKijkers').value);
+  const markt=parseFloat(document.getElementById('inMarkt').value)||null;
+  if(!afl||isNaN(kijkers)||kijkers<=0){document.getElementById('inKijkers').style.borderColor='var(--red)';setTimeout(()=>document.getElementById('inKijkers').style.borderColor='',1000);return;}
+  episodes.push({afl,datum,kijkers,markt});
+  ['inAfl','inDatum','inKijkers','inMarkt'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('inAfl').focus();
+  render();showToast('Afl. '+afl+' toegevoegd');
+}
+function removeEp(i){episodes.splice(i,1);render();}
+function clearAll(){if(!episodes.length)return;if(!confirm('Alle '+episodes.length+' uitzendingen wissen?'))return;episodes=[];render();}
+function setView(v){currentView=v;document.getElementById('tabW').classList.toggle('active',v==='week');document.getElementById('tabM').classList.toggle('active',v==='maand');renderChart();}
+function render(){renderSidebar();renderStats();renderChart();renderCanvas();}
+function renderSidebar(){
+  const list=document.getElementById('epList');
+  document.getElementById('epEmpty').style.display=episodes.length?'none':'';
+  list.querySelectorAll('.ep-item').forEach(el=>el.remove());
+  [...episodes].reverse().forEach((e,ri)=>{
+    const i=episodes.length-1-ri,prev=i>0?episodes[i-1]:null;
+    const d=prev?e.kijkers-prev.kijkers:null,p=prev?Math.round((d/prev.kijkers)*100):null;
+    let badge=d===null?'<span class="badge badge-neu">—</span>':d>0?`<span class="badge badge-up">▲ +${p}%</span>`:d<0?`<span class="badge badge-down">▼ ${p}%</span>`:'<span class="badge badge-neu">±0%</span>';
+    const el=document.createElement('div');el.className='ep-item';
+    el.innerHTML=`<div class="ep-num">${e.afl}</div><div class="ep-info"><div class="ep-kijk">${Math.round(e.kijkers).toLocaleString('nl-NL')}${e.markt?` · ${e.markt.toFixed(1)}%`:''}</div><div class="ep-datum">${e.datum||'—'}</div></div>${badge}<button class="ep-del" onclick="removeEp(${i})">×</button>`;
+    list.appendChild(el);
+  });
+}
+function renderStats(){
+  if(!episodes.length){['sLast','sAvg','sHigh','sDiff'].forEach(id=>{document.getElementById(id).textContent='—';document.getElementById(id).style.color='';});document.getElementById('sAvgSub').textContent='0 uitzendingen';['sLastSub','sHighSub','sDiffSub'].forEach(id=>document.getElementById(id).textContent='—');return;}
+  const vals=episodes.map(e=>e.kijkers),avg=vals.reduce((a,b)=>a+b,0)/vals.length,maxV=Math.max(...vals);
+  const last=episodes[episodes.length-1],prev=episodes.length>1?episodes[episodes.length-2]:null,diff=prev?last.kijkers-prev.kijkers:null;
+  document.getElementById('sLast').textContent=fmtV(last.kijkers);
+  document.getElementById('sLastSub').textContent=`Afl. ${last.afl}${last.datum?' — '+last.datum:''}`;
+  document.getElementById('sAvg').textContent=fmtV(avg);
+  document.getElementById('sAvgSub').textContent=`${episodes.length} uitzendingen`;
+  document.getElementById('sHigh').textContent=fmtV(maxV);
+  document.getElementById('sHighSub').textContent=`Afl. ${episodes.find(e=>e.kijkers===maxV).afl}`;
+  const dEl=document.getElementById('sDiff');
+  if(diff!==null){dEl.textContent=(diff>=0?'+':'')+Math.round(diff).toLocaleString('nl-NL');dEl.style.color=diff>0?'var(--green)':diff<0?'#ff7070':'';document.getElementById('sDiffSub').textContent=`Afl. ${prev.afl} → ${last.afl}`;}
+  else{dEl.textContent='—';dEl.style.color='';document.getElementById('sDiffSub').textContent='—';}
+}
+function getDataset(){
+  if(currentView==='week')return{labels:episodes.map(e=>`Afl. ${e.afl}`),data:episodes.map(e=>e.kijkers)};
+  const byM={};episodes.forEach(e=>{const k=e.datum?e.datum.split(' ').slice(1).join(' ')||e.datum:`Afl.${e.afl}`;if(!byM[k])byM[k]=[];byM[k].push(e.kijkers);});
+  return{labels:Object.keys(byM),data:Object.values(byM).map(a=>a.reduce((x,y)=>x+y,0)/a.length)};
+}
+function renderChart(){
+  const{labels,data}=getDataset();
+  document.getElementById('cpSub').textContent=document.getElementById('optTitle').value||'Ongehoord Nieuws';
+  if(chart){chart.destroy();chart=null;}if(!data.length)return;
+  const avg=data.reduce((a,b)=>a+b,0)/data.length,maxV=Math.max(...data);
+  chart=new Chart(document.getElementById('liveChart'),{type:'bar',data:{labels,datasets:[
+    {label:'Kijkers',data,backgroundColor:data.map(v=>v===maxV?'#D00000':'rgba(0,0,0,0.12)'),borderColor:data.map(v=>v===maxV?'#AA0000':'rgba(0,0,0,0.2)'),borderWidth:1,borderRadius:4,order:2},
+    {label:'Gemiddeld',data:data.map(()=>avg),type:'line',borderColor:'rgba(180,140,0,0.7)',borderWidth:2,borderDash:[8,6],pointRadius:0,fill:false,tension:0,order:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'rgba(0,0,0,0.12)',borderWidth:1,titleColor:'#111',bodyColor:'#555',padding:12,callbacks:{label:ctx=>ctx.dataset.label==='Gemiddeld'?`  Gem: ${Math.round(ctx.parsed.y).toLocaleString('nl-NL')}`:`  Kijkers: ${Math.round(ctx.parsed.y).toLocaleString('nl-NL')}`}}},scales:{x:{grid:{display:false},ticks:{color:'#888',font:{size:11,family:'Barlow Condensed',weight:'600'},maxRotation:45,autoSkip:false}},y:{grid:{color:'rgba(0,0,0,0.05)'},border:{display:false},ticks:{color:'#888',font:{size:11},callback:v=>Math.round(v/1000)+'K'}}}}});
+}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+function rrTop(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+function renderCanvas(){
+  const canvas=document.getElementById('previewCanvas'),W=1920,H=1080;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const title=document.getElementById('optTitle').value||'Ongehoord Nieuws';
+  const allData=episodes.filter(e=>e.kijkers>0);
+  const data=exportRange>0?allData.slice(-exportRange):allData;
+  ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.03)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=96){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  ctx.fillStyle='#D00000';ctx.fillRect(0,0,10,H);
+  ctx.fillStyle='rgba(208,0,0,0.15)';ctx.fillRect(10,H-6,W-10,6);
+  if(!data.length){ctx.fillStyle='rgba(0,0,0,0.3)';ctx.font='700 32px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Voeg uitzendingen toe',W/2,H/2);return;}
+  const vals=data.map(e=>e.kijkers),avg=vals.reduce((a,b)=>a+b,0)/vals.length,maxV=Math.max(...vals),minV=Math.min(...vals);
+  const last=data[data.length-1],prev=data.length>1?data[data.length-2]:null,diff=prev?last.kijkers-prev.kijkers:null;
+  // margins
+  const ML=80,MR=80,MT=60,MB=80;
+
+  // Header
+  ctx.save();ctx.beginPath();ctx.arc(ML+44,MT+52,44,0,Math.PI*2);ctx.fillStyle='#D00000';ctx.fill();
+  ctx.fillStyle='white';ctx.font='900 26px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ON',ML+44,MT+52);ctx.restore();
+  ctx.fillStyle='#1A1A1A';ctx.font='900 58px Arial';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('KIJKCIJFERS',ML+108,MT+14);
+  ctx.fillStyle='#D00000';ctx.font='700 24px Arial';ctx.fillText(title.toUpperCase(),ML+110,MT+80);
+  ctx.fillStyle='#D00000';ctx.fillRect(ML,MT+116,W-ML-MR,3);ctx.fillStyle='rgba(208,0,0,0.18)';ctx.fillRect(ML,MT+119,W-ML-MR,1);
+
+  // Stat cards
+  const sy=MT+134,cH=120,cW=(W-ML-MR-40)/5;
+  function drawCard(ix,label,val,sub,accent,valColor){
+    const cx=ML+ix*(cW+10);ctx.fillStyle='#F5F5F3';rr(ctx,cx,sy,cW,cH,6);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.08)';ctx.lineWidth=1;rr(ctx,cx,sy,cW,cH,6);ctx.stroke();
+    if(accent){ctx.strokeStyle='#D00000';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx+2,sy+10);ctx.lineTo(cx+2,sy+cH-10);ctx.stroke();ctx.fillStyle='rgba(208,0,0,0.04)';rr(ctx,cx,sy,cW,cH,6);ctx.fill();}
+    ctx.fillStyle='#999';ctx.font='600 16px Arial';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(label.toUpperCase(),cx+18,sy+16);
+    ctx.fillStyle=valColor||'#1A1A1A';ctx.font='800 40px Arial';ctx.fillText(val,cx+18,sy+40);
+    ctx.fillStyle='#888';ctx.font='500 16px Arial';ctx.fillText(sub,cx+18,sy+94);
+  }
+  const dStr=diff!==null?(diff>=0?'+':'')+Math.round(diff).toLocaleString('nl-NL'):'—';
+  const dColor=diff===null?'#888':diff>0?'#2E7D0E':diff<0?'#CC0000':'#888';
+  drawCard(0,`Laatste (Afl. ${last.afl})`,fmtV(last.kijkers),last.datum||'—',true,null);
+  drawCard(1,'Seizoensgemiddelde',fmtV(avg),`${data.length} uitzendingen`,false,null);
+  drawCard(2,'Hoogste kijkcijfer',fmtV(maxV),`Afl. ${data.find(e=>e.kijkers===maxV).afl}`,false,null);
+  drawCard(3,'Laagste kijkcijfer',fmtV(minV),`Afl. ${data.find(e=>e.kijkers===minV).afl}`,false,null);
+  drawCard(4,'T.o.v. vorige week',dStr,prev?`Afl. ${prev.afl} → ${last.afl}`:'—',false,dColor);
+
+  // Chart area
+  const CL=ML+60,CR=W-MR,CT=sy+cH+40,CB=H-MB-30,CW=CR-CL,CH=CB-CT,n=data.length;
+  const scMin=Math.max(0,minV*0.72),scMax=maxV*1.13,toY=v=>CB-((v-scMin)/(scMax-scMin))*CH;
+
+  // Grid + y-axis labels
+  for(let i=0;i<=5;i++){
+    const v=scMin+(scMax-scMin)*(i/5),y=toY(v);
+    ctx.strokeStyle='rgba(0,0,0,0.07)';ctx.lineWidth=1;ctx.setLineDash([6,8]);
+    ctx.beginPath();ctx.moveTo(CL,y);ctx.lineTo(CR,y);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#999';ctx.font='600 22px Arial';ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.fillText(Math.round(v/1000)+'K',CL-14,y);
+  }
+
+  // Average line + label
+  const avgY=toY(avg);
+  ctx.strokeStyle='rgba(180,130,0,0.6)';ctx.lineWidth=3;ctx.setLineDash([14,9]);
+  ctx.beginPath();ctx.moveTo(CL,avgY);ctx.lineTo(CR,avgY);ctx.stroke();ctx.setLineDash([]);
+
+  // Bars
+  const slotW=CW/n,bFrac=n>14?0.62:n>8?0.55:0.46,bW=slotW*bFrac;
+  data.forEach((e,i)=>{
+    const bx=CL+i*slotW+(slotW-bW)/2,by=toY(e.kijkers),bh=CB-by,isMax=e.kijkers===maxV;
+    ctx.fillStyle=isMax?'#D00000':i===n-1?'#AA2222':'rgba(0,0,0,0.12)';rrTop(ctx,bx,by,bW,bh,5);ctx.fill();
+    if(isMax||i===n-1){ctx.strokeStyle=isMax?'rgba(180,0,0,0.5)':'rgba(120,20,20,0.4)';ctx.lineWidth=1.5;rrTop(ctx,bx,by,bW,bh,5);ctx.stroke();}
+    // Value label on top of bar — large and bold, well above the dot
+    const fs=n>16?20:n>10?24:28;
+    ctx.fillStyle=isMax?'#D00000':i===n-1?'#882222':'#555555';
+    ctx.font=(isMax?'900':'700')+' '+fs+'px Arial';
+    ctx.textAlign='center';ctx.textBaseline='bottom';
+    ctx.fillText(fmtV(e.kijkers),bx+bW/2,by-28);
+    // X-axis: aflevering nr — always visible
+    ctx.fillStyle=isMax?'#D00000':'#888';
+    ctx.font=(isMax?'700':'600')+' 20px Arial';
+    ctx.textBaseline='top';
+    ctx.fillText('Afl. '+e.afl,bx+bW/2,CB+16);
+    if(e.datum){ctx.fillStyle='#aaa';ctx.font='18px Arial';ctx.fillText(e.datum,bx+bW/2,CB+42);}
+  });
+
+
+
+  // Watermark
+  ctx.fillStyle='rgba(0,0,0,0.04)';ctx.font='900 80px Arial';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('ONGEHOORD NIEUWS',W-MR,H-MB+10);
+}
+function exportPNG(){renderCanvas();const slug=(document.getElementById('optTitle').value||'ON-kijkcijfers').replace(/[^a-zA-Z0-9]/g,'-').toLowerCase().replace(/-+/g,'-');const a=document.createElement('a');a.download=slug+'.png';a.href=document.getElementById('previewCanvas').toDataURL('image/png');a.click();showToast('PNG geëxporteerd ✓');}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')addEpisode();});
+
+// ── TAB SWITCHING ──
+function switchTab(tab){
+  const isKijk=tab==='kijkcijfers';
+  document.querySelectorAll('.nav-tab').forEach((b,i)=>b.classList.toggle('active',i===(isKijk?0:1)));
+  document.getElementById('kijkSidebar').style.display=isKijk?'':'none';
+  document.getElementById('kijkMain').style.display=isKijk?'flex':'none';
+  document.getElementById('bdaySidebar').style.display=isKijk?'none':'';
+  document.getElementById('bdayMain').style.display=isKijk?'none':'flex';
+  document.getElementById('topClearBtn').style.display=isKijk?'':'none';
+  document.getElementById('topExportBtn').style.display=isKijk?'':'none';
+  if(!isKijk) renderBday();
+}
+
+// ── BIRTHDAY ──
+let bdayImg=null;
+
+function handlePhotoUpload(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    bdayImg=new Image();
+    bdayImg.onload=()=>{
+      const prev=document.getElementById('bdayPhotoPreview');
+      prev.src=ev.target.result;
+      prev.style.display='block';
+      renderBday();
+    };
+    bdayImg.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function wrapText(ctx,text,x,y,maxW,lineH){
+  const words=text.split(' ');
+  let line='';
+  const lines=[];
+  for(const w of words){
+    const test=line?line+' '+w:w;
+    if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=w;}
+    else line=test;
+  }
+  if(line)lines.push(line);
+  lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lineH));
+  return lines.length;
+}
+
+function renderBday(){
+  const canvas=document.getElementById('bdayCanvas');
+  const W=1920,H=1080;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+
+  const name=(document.getElementById('bdayName').value||'Naam medewerker').toUpperCase();
+  const role=document.getElementById('bdayRole').value||'';
+  const age=document.getElementById('bdayAge').value||'';
+  const msg=document.getElementById('bdayMsg').value||'Van harte gefeliciteerd!';
+
+  function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+
+  // ── WHITE BACKGROUND ──
+  ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,W,H);
+
+  // ── RED BROADCAST BANNER TOP ──
+  const bannerH=170;
+  ctx.fillStyle='#CC0000';ctx.fillRect(0,0,W,bannerH);
+  ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(0,0,W,8);
+
+  // ── BANNER TEXT ──
+  ctx.fillStyle='white';
+  ctx.font='900 110px Arial';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('🎉  GEFELICITEERD!  🎉',W/2,bannerH/2);
+
+  // ── LEFT: PHOTO ──
+  const photoW=560,photoH=H-bannerH-60;
+  const photoX=Math.round(W*0.5-photoW-60),photoY=bannerH+30;
+  ctx.fillStyle='#f0eeea';rr(photoX,photoY,photoW,photoH,8);ctx.fill();
+  ctx.strokeStyle='#CC0000';ctx.lineWidth=4;rr(photoX,photoY,photoW,photoH,8);ctx.stroke();
+
+  if(bdayImg){
+    ctx.save();rr(photoX,photoY,photoW,photoH,8);ctx.clip();
+    const ir=bdayImg.width/bdayImg.height,pr=photoW/photoH;
+    let sw,sh,sx,sy;
+    if(ir>pr){sh=bdayImg.height;sw=sh*pr;sx=(bdayImg.width-sw)/2;sy=0;}
+    else{sw=bdayImg.width;sh=sw/pr;sy=(bdayImg.height-sh)/2;sx=0;}
+    ctx.drawImage(bdayImg,sx,sy,sw,sh,photoX,photoY,photoW,photoH);
+    ctx.restore();
+  } else {
+    ctx.fillStyle='#bbb';ctx.font='500 26px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('Foto uploaden',photoX+photoW/2,photoY+photoH/2);
+  }
+
+  // ── RIGHT: TEXT BLOCK ──
+  const tx=photoX+photoW+80,ty=Math.round(H*0.38),tw=W-tx-100;
+
+  // Naam — groot maar niet overdreven, gewone capitalization
+  const nameDisplay=document.getElementById('bdayName').value||'Naam medewerker';
+  ctx.fillStyle='#1A1A1A';
+  ctx.textAlign='left';ctx.textBaseline='top';
+  let nameFontSize=100;
+  ctx.font='700 '+nameFontSize+'px Georgia, serif';
+  while(ctx.measureText(nameDisplay).width>tw&&nameFontSize>50){nameFontSize-=4;ctx.font='700 '+nameFontSize+'px Georgia, serif';}
+  const nameWords=nameDisplay.split(' ');let nl1='',nl2='';
+  for(const w of nameWords){
+    const test=nl1?nl1+' '+w:w;
+    if(ctx.measureText(test).width>tw&&nl1){nl2=(nl2?nl2+' ':'')+w;}
+    else nl1=test;
+  }
+  ctx.fillText(nl1,tx,ty);
+  const lineH=nameFontSize*1.15;
+  if(nl2){ctx.fillText(nl2,tx,ty+lineH);}
+  const nameBottom=ty+(nl2?lineH*2:lineH)+28;
+
+  // Dunne rode lijn
+  ctx.fillStyle='#CC0000';ctx.fillRect(tx,nameBottom,220,3);
+
+  // Functie — rustig, niet schreeuwerig
+  let infoY=nameBottom+32;
+  if(role){
+    ctx.fillStyle='#CC0000';ctx.font='400 38px Georgia, serif';ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.fillText(role,tx,infoY);
+    infoY+=60;
+  }
+
+  // Leeftijd — subtiel badge
+  if(age){
+    ctx.fillStyle='rgba(204,0,0,0.07)';rr(tx,infoY,200,56,4);ctx.fill();
+    ctx.strokeStyle='rgba(204,0,0,0.35)';ctx.lineWidth=1.5;rr(tx,infoY,200,56,4);ctx.stroke();
+    ctx.fillStyle='#AA0000';ctx.font='500 28px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(age+' jaar',tx+100,infoY+28);
+    infoY+=76;
+  }
+
+  // Bericht — ruimte en rust
+  infoY+=28;
+  ctx.fillStyle='#444';ctx.font='400 40px Georgia, serif';ctx.textAlign='left';ctx.textBaseline='top';
+  const msgWords2=msg.split(' ');let curLine2='';const msgLines2=[];
+  for(const w of msgWords2){
+    const test=curLine2?curLine2+' '+w:w;
+    if(ctx.measureText(test).width>tw&&curLine2){msgLines2.push(curLine2);curLine2=w;}
+    else curLine2=test;
+  }
+  if(curLine2)msgLines2.push(curLine2);
+  msgLines2.forEach((l,i)=>ctx.fillText(l,tx,infoY+i*62));
+
+}
+
+function exportBdayPNG(){
+  renderBday();
+  const name=(document.getElementById('bdayName').value||'verjaardag').replace(/[^a-zA-Z0-9]/g,'-').toLowerCase();
+  const a=document.createElement('a');
+  a.download='ON-gefeliciteerd-'+name+'.png';
+  a.href=document.getElementById('bdayCanvas').toDataURL('image/png');
+  a.click();
+  showToast('Verjaardag PNG geëxporteerd ✓');
+}
+
+render();
+renderBday();
+</script>
+</body>
+</html>
